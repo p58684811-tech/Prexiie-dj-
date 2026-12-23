@@ -1,0 +1,422 @@
+```html
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>CHRONIX PRO DJ — Studio Console</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
+    :root {
+      --bg-black: #050608;
+      --panel: #14161a;
+      --panel-2: #1c1f24;
+      --panel-border: #2a2e36;
+      --deck-a: #3b82f6;
+      --deck-a-bright: #2f7cf6;
+      --deck-b: #f97316;
+      --deck-b-bright: #ff7a18;
+      --modal-bg: #070d14;
+      --modal-card: #0c141d;
+      --modal-border: #172736;
+      --cyan: #00d4ff;
+    }
+
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg-black);
+      color: #e5e7eb;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+
+    /* Skeuomorphic anodized aluminum chassis & micro-grain overlay */
+    .alu-chassis {
+      background:
+        url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E"),
+        repeating-linear-gradient(90deg, rgba(255,255,255,0.015) 0px, rgba(255,255,255,0.015) 1px, transparent 1px, transparent 4px),
+        linear-gradient(165deg, #1f242c 0%, #14181e 48%, #0c0f13 100%);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.1), inset 0 -2px 6px rgba(0,0,0,0.85), 0 14px 34px rgba(0,0,0,0.75);
+    }
+    .recessed-bezel {
+      background: linear-gradient(180deg, #090b0e 0%, #12151b 100%);
+      box-shadow: inset 0 2px 8px rgba(0,0,0,0.92), 0 1px 0 rgba(255,255,255,0.06);
+    }
+    .oled-glass {
+      position: relative;
+      background: radial-gradient(circle at 50% 0%, rgba(148,163,184,0.14), rgba(5,8,12,0.96) 72%);
+      box-shadow: inset 0 2px 9px rgba(0,0,0,0.95), 0 1px 0 rgba(255,255,255,0.07);
+    }
+    .oled-glass::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(125deg, rgba(255,255,255,0.11) 0%, rgba(255,255,255,0.02) 34%, transparent 55%);
+    }
+    .screw-corner {
+      position: relative;
+    }
+    .screw-corner::before, .screw-corner::after {
+      content: '+';
+      position: absolute;
+      top: 4px;
+      font-size: 9px;
+      line-height: 1;
+      color: rgba(148,163,184,0.36);
+      font-family: 'JetBrains Mono', monospace;
+      pointer-events: none;
+    }
+    .screw-corner::before { left: 6px; }
+    .screw-corner::after { right: 6px; }
+
+    /* Hardware button bevel */
+    .hw-btn {
+      background: linear-gradient(180deg, #2d323c 0%, #1b1f26 52%, #13161b 100%);
+      border: 1px solid #39404d;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), 0 3px 6px rgba(0,0,0,0.75);
+      transition: transform 0.06s ease, filter 0.1s ease, border-color 0.15s ease;
+    }
+    .hw-btn:active { transform: translateY(1px); filter: brightness(1.12); }
+
+    /* Physical 3D rotary knobs */
+    .knob-3d {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      position: relative;
+      cursor: ns-resize;
+      touch-action: none;
+      background:
+        radial-gradient(circle at 32% 28%, rgba(255,255,255,0.28), transparent 48%),
+        conic-gradient(from 0deg, #1b1f26, #373e4b, #14171d, #2d333e, #1b1f26);
+      border: 1px solid #475061;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.85), inset 0 1px 2px rgba(255,255,255,0.22);
+    }
+    .knob-3d::after {
+      content: '';
+      position: absolute;
+      top: 3px;
+      left: 50%;
+      width: 2.5px;
+      height: 10px;
+      transform: translateX(-50%);
+      border-radius: 2px;
+      background: var(--knob-accent, #e2e8f0);
+      box-shadow: 0 0 6px var(--knob-accent, rgba(226,232,240,0.6));
+    }
+
+    /* Segmented LED VU meter bars */
+    .vu-col {
+      width: 9px;
+      display: flex;
+      flex-direction: column-reverse;
+      gap: 2px;
+      padding: 3px 2px;
+      border-radius: 4px;
+      background: #07090c;
+      border: 1px solid #222731;
+      box-shadow: inset 0 2px 5px rgba(0,0,0,0.95);
+    }
+    .vu-seg {
+      height: 4px;
+      border-radius: 1px;
+      opacity: 0.16;
+      transition: opacity 0.06s linear;
+    }
+    .vu-seg.on { opacity: 1; box-shadow: 0 0 5px currentColor; }
+
+    /* Deck A & B active highlights */
+    .active-a {
+      background: linear-gradient(180deg, #4b94ff 0%, #2563eb 100%) !important;
+      border-color: #60a5fa !important;
+      color: #ffffff !important;
+      box-shadow: 0 0 12px rgba(59,130,246,0.45), inset 0 1px 0 rgba(255,255,255,0.28) !important;
+    }
+    .active-b {
+      background: linear-gradient(180deg, #ff8f3a 0%, #ea580c 100%) !important;
+      border-color: #fb923c !important;
+      color: #ffffff !important;
+      box-shadow: 0 0 12px rgba(249,115,22,0.45), inset 0 1px 0 rgba(255,255,255,0.28) !important;
+    }
+
+    /* FX Slot */
+    .fx-slot-a { border-left: 4px solid #3b82f6; background: #141923; }
+    .fx-slot-b { border-left: 4px solid #f97316; background: #1c1612; }
+    .fx-on-a { background: #1b2c4a !important; box-shadow: inset 0 0 10px rgba(59,130,246,0.35); }
+    .fx-on-b { background: #3b2110 !important; box-shadow: inset 0 0 10px rgba(249,115,22,0.35); }
+
+    /* Jog Wheel Vinyl Grooves */
+    .jog-disc {
+      background:
+        repeating-radial-gradient(circle at center, #111419 0px, #111419 2px, #232832 3px, #111419 4px);
+      box-shadow: inset 0 0 24px rgba(0,0,0,0.95), 0 8px 24px rgba(0,0,0,0.82);
+      touch-action: none;
+      cursor: grab;
+    }
+    .jog-disc:active { cursor: grabbing; }
+    .jog-ring-a { border: 2px solid #2f7cf6; box-shadow: 0 0 16px rgba(47,124,246,0.35), inset 0 0 18px rgba(0,0,0,0.92); }
+    .jog-ring-b { border: 2px solid #ff7a18; box-shadow: 0 0 16px rgba(255,122,24,0.35), inset 0 0 18px rgba(0,0,0,0.92); }
+
+    /* Tick-mark Pitch & Crossfader tracks */
+    .pitch-track {
+      background-image: repeating-linear-gradient(
+        to bottom,
+        rgba(148,163,184,0.35) 0px, rgba(148,163,184,0.35) 1px,
+        transparent 1px, transparent 6px
+      );
+      background-color: #0b0d11;
+      border: 1px solid #2b303a;
+    }
+    input[type="range"].v-pitch {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      width: 150px;
+      height: 28px;
+      transform: rotate(-90deg);
+      cursor: pointer;
+    }
+    input[type="range"].v-pitch::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 16px;
+      height: 30px;
+      border-radius: 3px;
+      background:
+        repeating-linear-gradient(to bottom, #1e242d 0px, #1e242d 2px, #cbd5e1 3px, #475569 5px);
+      border: 1px solid #090c10;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.9), inset 0 1px 0 rgba(255,255,255,0.4);
+    }
+
+    .cf-track {
+      background-image:
+        repeating-linear-gradient(
+          to right,
+          rgba(148,163,184,0.45) 0px, rgba(148,163,184,0.45) 1px,
+          transparent 1px, transparent 8px
+        );
+      background-color: #090b0e;
+      border: 1px solid #2d323b;
+    }
+    input[type="range"].crossfader {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      width: 100%;
+      height: 36px;
+      cursor: pointer;
+    }
+    input[type="range"].crossfader::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 28px;
+      height: 40px;
+      border-radius: 4px;
+      background:
+        repeating-linear-gradient(90deg, #1b2028 0px, #1b2028 2px, #e2e8f0 3px, #334155 5px);
+      border: 1px solid #050608;
+      box-shadow: 0 3px 9px rgba(0,0,0,0.95), inset 0 1px 0 rgba(255,255,255,0.45);
+    }
+
+    /* Pad grid styles */
+    .pad-tile {
+      background: linear-gradient(180deg, #242933 0%, #15181e 65%, #0f1115 100%);
+      border: 1px solid #323845;
+      border-radius: 6px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 2px 5px rgba(0,0,0,0.7);
+      transition: all 0.1s ease;
+    }
+    .pad-tile:active { transform: scale(0.97); }
+    .pad-stem-on-a {
+      border-color: #3b82f6 !important;
+      background: linear-gradient(180deg, #1e2a3f 0%, #121822 100%) !important;
+      color: #dbeafe !important;
+    }
+    .pad-stem-on-b {
+      border-color: #f97316 !important;
+      background: linear-gradient(180deg, #3a2315 0%, #1c130d 100%) !important;
+      color: #ffedd5 !important;
+    }
+    .pad-stem-off {
+      opacity: 0.48;
+      color: #6b7280 !important;
+      border-color: #262930 !important;
+    }
+
+    /* Settings modal toggle switch */
+    .toggle-pill {
+      width: 44px;
+      height: 24px;
+      border-radius: 999px;
+      background: #27323f;
+      position: relative;
+      transition: background 0.18s ease;
+      cursor: pointer;
+    }
+    .toggle-pill::after {
+      content: '';
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #8e9ba8;
+      transition: transform 0.18s ease, background 0.18s ease;
+    }
+    .toggle-pill.on { background: rgba(0, 212, 255, 0.28); border: 1px solid #00d4ff; }
+    .toggle-pill.on::after { transform: translateX(20px); background: #00d4ff; }
+
+    /* Visual Keyboard Keys */
+    .kb-key {
+      background: #0d1620;
+      border: 1px solid #1d2e40;
+      color: #cbd5e1;
+      border-radius: 6px;
+      font-size: 9px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.12s ease;
+      min-height: 34px;
+    }
+    .kb-key:hover { border-color: #00d4ff; }
+    .kb-key.mapped {
+      border-color: #00d4ff;
+      color: #00d4ff;
+      background: #0b2233;
+      box-shadow: 0 0 8px rgba(0, 212, 255, 0.22);
+    }
+
+    .led-blink { animation: blink 0.9s infinite alternate; }
+    @keyframes blink { from { opacity: 0.45; } to { opacity: 1; } }
+
+    /* Custom scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #070d14; }
+    ::-webkit-scrollbar-thumb { background: #1e3144; border-radius: 99px; }
+  </style>
+</head>
+<body class="flex flex-col justify-between min-h-screen bg-[#050608] text-slate-100">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-16 left-1/2 -translate-x-1/2 z-[100] hidden px-4 py-1.5 rounded-lg text-xs font-semibold bg-[#0c141d] border border-[#00d4ff]/60 text-[#00d4ff] shadow-2xl"></div>
+
+  <!-- Hidden Video Elements for real local video mixing -->
+  <video id="videoA" crossorigin="anonymous" playsinline loop class="hidden"></video>
+  <video id="videoB" crossorigin="anonymous" playsinline loop class="hidden"></video>
+
+  <!-- Floating Video Overlay (when Floating Video toggle is ON in Video Settings) -->
+  <div id="floatingVideoWin" class="fixed top-16 right-4 z-40 hidden w-64 rounded-xl overflow-hidden border border-[#00d4ff]/50 bg-black shadow-2xl">
+    <div class="flex items-center justify-between px-2 py-1 bg-[#0c141d] text-[10px] mono text-[#00d4ff]">
+      <span>FLOATING VIDEO MIX</span>
+      <button id="closeFloatingVid" class="text-slate-400 hover:text-white">✕</button>
+    </div>
+    <canvas id="floatingVidCanvas" width="256" height="144" class="w-full h-auto block"></canvas>
+  </div>
+
+  <!-- Background Video Canvas (when Background Video toggle is ON) -->
+  <canvas id="bgVideoCanvas" width="640" height="360" class="fixed inset-0 w-full h-full object-cover opacity-20 pointer-events-none hidden z-0"></canvas>
+
+  <!-- ===================== MAIN DECK SHELL ===================== -->
+  <div class="alu-chassis screw-corner relative z-10 flex flex-col flex-1 w-full max-w-[1600px] mx-auto px-2 py-1.5 gap-1.5 rounded-xl border border-[#2d333f]">
+
+    <!-- ---------- TOP BAR ---------- -->
+    <header class="recessed-bezel grid grid-cols-[1fr_auto_1fr] items-center gap-2 border border-[#272c36] rounded-lg px-2 py-1.5">
+      <!-- Left: Deck A Load +, BPM, Title -->
+      <div class="flex items-center gap-3 min-w-0">
+        <button id="loadBtnA" title="Load Track / Demo for Deck A" class="hw-btn w-11 h-11 rounded-lg flex items-center justify-center text-xl font-bold text-white shrink-0 hover:border-[#3b82f6]">+</button>
+        <div class="oled-glass rounded px-2 py-1 flex flex-col leading-tight shrink-0 border border-[#3b82f6]/35">
+          <span class="text-[9px] font-bold text-[#60a5fa] mono">BPM :</span>
+          <span id="topBpmA" class="text-xs font-bold text-[#3b82f6] mono">0.00</span>
+        </div>
+        <div class="oled-glass rounded px-2.5 py-1.5 flex-1 text-center min-w-0 border border-[#252c38]">
+          <span id="topTitleA" class="text-[11px] font-bold tracking-wide text-[#3b82f6] truncate block">DECK A: LOAD A SONG</span>
+        </div>
+      </div>
+
+      <!-- Center Cluster: Gear, 2x4 Deck Dots, Badge '2', 3 Square Mode Icons & REC Hardware Buttons -->
+      <div class="flex flex-col items-center gap-1 shrink-0">
+        <div class="flex items-center gap-2">
+          <button id="openSettingsBtn" title="Settings" class="hw-btn w-7 h-7 rounded-full border border-slate-500/70 hover:border-[#00d4ff] flex items-center justify-center text-slate-200 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+            </svg>
+          </button>
+          <!-- 2x4 pill indicators -->
+          <div class="grid grid-cols-4 gap-1">
+            <span class="w-4 h-2 rounded-full bg-[#3b4250]"></span>
+            <span class="w-4 h-2 rounded-full bg-[#3b4250]"></span>
+            <span class="w-4 h-2 rounded-full bg-[#3b4250]"></span>
+          <button id="deckCountBadge" title="Toggle 2/4 Deck Indicator" class="hw-btn w-7 h-7 rounded-full border-2 border-slate-300 text-xs font-extrabold text-white flex items-center justify-center">2</button>
+        </div>
+
+        <!-- 3 Square Mode Buttons: Mixer / Green Waveform / Video -->
+        <div class="flex items-center gap-1.5">
+          <button id="modeMixerBtn" title="Mixer / EQ / Master & Record Mix" class="hw-btn w-9 h-7 rounded-md flex items-center justify-center text-slate-300">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="8" cy="18" r="2" fill="currentColor"/></svg>
+          </button>
+          <button id="modeWaveBtn" title="Vertical Scrolling Waveforms (Active)" class="w-9 h-7 rounded-md flex items-center justify-center bg-[#4ade80]/90 text-[#052e16] border border-[#86efac] shadow-[0_0_10px_rgba(74,222,128,0.45)]">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path d="M4 12v2M8 7v10M12 4v16M16 8v8M20 11v2"/></svg>
+          </button>
+          <button id="modeVideoBtn" title="Video Mix Monitor & Record Video" class="hw-btn w-9 h-7 rounded-md flex items-center justify-center text-slate-300">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3V9z" fill="currentColor"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Right: Deck B Title, BPM, Load + -->
+      <div class="flex items-center gap-3 min-w-0 justify-end">
+        <div class="oled-glass rounded px-2.5 py-1.5 flex-1 text-center min-w-0 border border-[#252c38]">
+          <span id="topTitleB" class="text-[11px] font-bold tracking-wide text-[#ef4444] truncate block">DECK B: LOAD A SONG</span>
+        </div>
+        <div class="oled-glass rounded px-2 py-1 flex flex-col leading-tight items-end shrink-0 border border-[#f97316]/35">
+          <span class="text-[9px] font-bold text-[#fb923c] mono">BPM :</span>
+          <span id="topBpmB" class="text-xs font-bold text-[#f97316] mono">0.00</span>
+        </div>
+        <button id="loadBtnB" title="Load Track / Demo for Deck B" class="hw-btn w-11 h-11 rounded-lg flex items-center justify-center text-xl font-bold text-white shrink-0 hover:border-[#f97316]">+</button>
+      </div>
+    </header>
+
+    <!-- ---------- MIDDLE AREA: 3-COLUMN LANDSCAPE CONSOLE ---------- -->
+    <main class="grid grid-cols-1 lg:grid-cols-[1fr_252px_1fr] gap-1.5 flex-1 items-stretch">
+
+      <!-- ======== DECK A (LEFT — BLUE) ======== -->
+      <section class="alu-chassis screw-corner flex flex-col gap-1.5 border border-[#2b313d] rounded-lg p-1.5">
+        <!-- Upper Deck Row: FX | SLIP/BEAT/QNTZ/- /PITCH | Jog Wheel | Pitch Fader -->
+        <div class="grid grid-cols-[118px_52px_1fr_36px] gap-1.5 items-stretch flex-1 min-h-[195px]">
+          <!-- DECK A FX -->
+          <div class="flex flex-col justify-between bg-[#111419] border border-[#252a34] rounded-md overflow-hidden">
+            <div class="text-center text-[9px] font-bold tracking-wider text-slate-300 py-1 bg-[#181c23] border-b border-[#252a34]">DECK A FX</div>
+            <div class="flex flex-col gap-1 p-1 flex-1">
+              <button data-deck="A" data-fx="echo" class="fx-btn fx-slot-a flex items-center justify-between px-2 py-2.5 rounded-sm text-[10px] font-semibold text-slate-100 hover:brightness-110">
+                <span>Echo Out</span><span class="text-[8px] text-slate-300">▼</span>
+              </button>
+              <button data-deck="A" data-fx="reverb" class="fx-btn fx-slot-a flex items-center justify-between px-2 py-2.5 rounded-sm text-[10px] font-semibold text-slate-100 hover:brightness-110">
+                <span>Reverb Out</span><span class="text-[8px] text-slate-300">▼</span>
+              </button>
+              <button data-deck="A" data-fx="loop" class="fx-btn fx-slot-a flex items-center justify-between px-2 py-2.5 rounded-sm text-[10px] font-semibold text-slate-100 hover:brightness-110">
+                <span>Loop Out</span><span class="text-[8px] text-slate-300">▼</span>
+              </button>
+            </div>
+            <div class="border-t border-[#252a34] bg-[#0b0d11] p-1">
+              <div class="text-center text-[8px] text-slate-400 font-bold mb-0.5">LOOP</div>
+              <div class="flex items-center justify-between bg-[#161920] rounded px-1 py-1">
+                <button id="loopDownA" class="text-[10px] px-1 text-slate-300 hover:text-white">◀</button>
+                <span id="loopValA" class="text-[10px] font-bold mono text-white">1/2</span>
+                <button id="loopUpA" class="text-[10px] px-1 text-slate-300 hover:text-white">▶</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Vertical Strip: SLIP / BEAT / QNTZ / - / PITCH -->
+          <div class="flex flex-col gap-1 justify-between">
+            <button id="slipBtnA" class="hw-btn flex-1 rounded text-[9px] font-bold text-slate-200">SLIP</button>
+            <button id="beatBtnA" class="h
